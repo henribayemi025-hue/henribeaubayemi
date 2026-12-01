@@ -43,6 +43,7 @@ abstraite) et le titre éclaté du flyer. Règle :
 5. Sous-titres présents pour la vidéo (beaucoup la regardent sans le son).
 
 ## Publication
+- **01/12 : ce qui marche.** Metricool refuse désormais les images hébergées sur finjaro.net (« security policy »). On dépose le fichier sur Google Drive (partagé « tout le monde avec le lien ») et on donne ce lien à Metricool, qui le copie chez lui. **JPEG, pas PNG** : TikTok refuse le PNG (tous les flyers de novembre ont échoué sur TikTok pour cette raison).
 - Hébergement du fichier : `public/social/` (adresse publique du site), puis
   Metricool le récupère. Le fichier peut être retiré du dépôt ensuite.
 - Programmation par Metricool (offre **gratuite**, aucun upgrade sans le mot de
