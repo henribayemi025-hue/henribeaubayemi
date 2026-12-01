@@ -4,6 +4,7 @@ Ordre de Beau, 13/10 : « chaque jour tu dois poster UN truc, flyer OU vidéo,
 la qualité doit être extraordinaire ; Facebook, Instagram, TikTok ».
 
 ## Rythme
+- **01/12, Beau : TROIS posts par jour**, tous publiés le jour même (flyers ou mini-vidéos, je choisis). **Beau valide chaque post avant programmation** (je lui envoie le fichier, il dit ok). Facebook, Instagram, TikTok par moi (Metricool) ; **LinkedIn par Beau lui-même**. Ce qui suit (un post par jour) est remplacé.
 - Jeudi et samedi : une **vidéo** (vertical 1080×1920, 15 à 25 s).
 - Les autres jours : un **flyer** (image 1080×1350, une seule idée).
 - Un post = un message = un seul appel à l'action (« Ouvre ta boutique sur Finjaro »).
