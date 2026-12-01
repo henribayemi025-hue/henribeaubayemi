@@ -4214,6 +4214,7 @@
     "notPaid": "not yet",
     "me": "me",
     "tab": {
+      "operations": "Spending",
       "budget": "Budget",
       "analyste": "Analyst",
       "epargne": "Savings",

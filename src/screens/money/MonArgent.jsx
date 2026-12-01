@@ -15,6 +15,7 @@ import { Field, TextInput, Select } from '../../components/Field';
 import { Skeleton, ErrorState, EmptyState } from '../../components/states';
 import ChatEspace from './ChatEspace';
 import Analyste from './Analyste';
+import Operations from './Operations';
 import { MoneyShell } from './MoneyShell';
 import { montant, lireMontant, montantOuZero } from './montant';
 
@@ -49,7 +50,7 @@ export default function MyMoney() {
   const { user, profile } = useAuth();
   const { currency: devise } = useSettings();
   const lang = i18n.language === 'fr' ? 'fr-FR' : 'en-US';
-  const [onglet, setOnglet] = useState('comptes');
+  const [onglet, setOnglet] = useState('operations');
   const [n, setN] = useState(0);
   const recharger = () => setN((x) => x + 1);
 
@@ -62,13 +63,15 @@ export default function MyMoney() {
 
   const { data, loading, error } = useAsync(async () => {
     if (!user?.id) return null;
-    const [comptes, budget, epargne, projets, njangis, espaces] = await Promise.all([
+    const [comptes, budget, epargne, projets, njangis, espaces, totaux] = await Promise.all([
       supabase.from('accounts').select('id, name, balance, color, glyph').eq('user_id', user.id).order('created_at'),
       supabase.from('budget_entries').select('*').eq('user_id', user.id).order('created_at'),
       supabase.from('savings_goals').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       supabase.from('projects').select('id, name, emoji, goal, invite_code, owner_id').order('created_at', { ascending: false }),
       supabase.from('njangis').select('id, name, amount, frequency, current_round, invite_code, owner_id').order('created_at', { ascending: false }),
       supabase.from('shared_spaces').select('id, name, invite_code, owner_id').order('created_at', { ascending: false }),
+      // 01/12 : les opérations datées (money_transactions), sommées par la base.
+      supabase.from('money_account_totals').select('account_id, total'),
     ]);
     if (budget.error) throw budget.error;
 
@@ -98,7 +101,9 @@ export default function MyMoney() {
     const soldeDe = (id) =>
       (budget.data || [])
         .filter((b) => b.account_id === id)
-        .reduce((s2, b) => s2 + (b.kind === 'income' ? 1 : -1) * Number(b.actual || 0), 0);
+        .reduce((s2, b) => s2 + (b.kind === 'income' ? 1 : -1) * Number(b.actual || 0), 0)
+      // …et, depuis le 01/12, chaque opération datée du compte (déjà signée).
+      + Number((totaux.data || []).find((x) => x.account_id === id)?.total || 0);
 
     return {
       comptes: (comptes.data || []).map((c) => ({
@@ -157,6 +162,7 @@ export default function MyMoney() {
   return (
     <MoneyShell onglet={onglet} setOnglet={setOnglet} prenom={profile?.name} t={t}>
       <div className="px-4 pb-28 pt-3">
+        {onglet === 'operations' && <Operations devise={devise} comptes={data.comptes} lang={lang} t={t} userId={user.id} onDone={recharger} />}
         {onglet === 'comptes' && <Comptes devise={devise} comptes={data.comptes} lang={lang} t={t} userId={user.id} onDone={recharger} />}
         {onglet === 'espaces' && <Espaces devise={devise} espaces={espacesAffiches} moi={user.id} lang={lang} t={t} onDone={recharger} />}
         {onglet === 'analyste' && (
@@ -253,9 +259,11 @@ function Comptes({ devise, comptes, lang, t, userId, onDone }) {
 // Une carte de compte: le crayon pour corriger, la croix pour retirer.
 // Les deux manquaient — on pouvait ajouter un compte et plus jamais y toucher.
 //
-// ⚠️ On modifie `balance`, le solde de DÉPART, jamais le solde affiché: celui-ci
-// est la somme du départ et des lignes de budget. L'écran le dit, sinon on
-// tape « 19,1 » dans une case qui contient « 31 » et le compte se décale.
+// 01/12 : on tape le solde d'AUJOURD'HUI (celui que montre l'appli de la
+// banque), plus le solde de départ. Avec 2 800 opérations importées, le départ
+// devenait un nombre abstrait (-895,70) que personne ne connaît. On enregistre
+// `balance = solde tapé − mouvements`, pour que la carte affiche exactement
+// ce qu'on a tapé.
 //
 // Retirer un compte ne supprime AUCUNE ligne de budget: la clé étrangère est
 // en `on delete set null`, les lignes restent et se détachent simplement.
@@ -263,7 +271,7 @@ function CarteCompte({ devise, compte: c, lang, t, onDone }) {
   const toast = useToast();
   const [edition, setEdition] = useState(false);
   const [nom, setNom] = useState(c.name || '');
-  const [depart, setDepart] = useState(String(c.balance ?? ''));
+  const [depart, setDepart] = useState(String(Math.round(Number(c.solde || 0) * 100) / 100));
   const [envoi, setEnvoi] = useState(false);
 
   const mouvements = Number(c.solde || 0) - Number(c.balance || 0);
@@ -272,7 +280,7 @@ function CarteCompte({ devise, compte: c, lang, t, onDone }) {
     setEnvoi(true);
     try {
       const { error } = await supabase.from('accounts')
-        .update({ name: nom.trim(), balance: montantOuZero(depart) })
+        .update({ name: nom.trim(), balance: Math.round((montantOuZero(depart) - mouvements) * 100) / 100 })
         .eq('id', c.id);
       if (error) throw error;
       setEdition(false);
@@ -298,17 +306,12 @@ function CarteCompte({ devise, compte: c, lang, t, onDone }) {
         <Field label={t('money.accountName')} required>
           {(id) => <TextInput id={id} value={nom} onChange={(e) => setNom(e.target.value)} />}
         </Field>
-        <Field label={t('money.openingBalance')} hint={t('money.openingBalanceHint')}>
+        <Field label={t('money.currentBalance', 'Solde aujourd’hui')} hint={t('money.currentBalanceHint', 'Celui que montre ta banque. Les opérations à venir le feront bouger.')}>
           {(id) => <TextInput id={id} inputMode="decimal" value={depart} onChange={(e) => setDepart(e.target.value)} />}
         </Field>
-        {mouvements !== 0 && (
-          <p className="text-caption text-money-muted">
-            {t('money.accountMovements', { amount: montant(mouvements, lang, devise), total: montant(c.solde, lang, devise) })}
-          </p>
-        )}
         <div className="flex gap-2">
           <Button onClick={enregistrer} loading={envoi} disabled={nom.trim() === ''}>{t('common.save')}</Button>
-          <Button variant="secondary" onClick={() => { setEdition(false); setNom(c.name || ''); setDepart(String(c.balance ?? '')); }}>
+          <Button variant="secondary" onClick={() => { setEdition(false); setNom(c.name || ''); setDepart(String(Math.round(Number(c.solde || 0) * 100) / 100)); }}>
             {t('common.cancel')}
           </Button>
         </div>

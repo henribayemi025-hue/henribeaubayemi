@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   IconHome, IconChartPie, IconPigMoney, IconRepeat,
-  IconStack2, IconSparkles, IconUsersGroup, IconGridDots, IconLogout, IconCloudCheck } from '@tabler/icons-react';
+  IconStack2, IconSparkles, IconUsersGroup, IconGridDots, IconLogout, IconCloudCheck, IconReceipt } from '@tabler/icons-react';
 import { useAuth } from '../../hooks/useAuth';
 
 // La coque de « Mon argent » — une application à part entière.
@@ -26,7 +26,9 @@ import { useAuth } from '../../hooks/useAuth';
 // Les couleurs vivent dans `tailwind.config.js` sous `money.*`, séparées de
 // « Terre & Or ». Les mélanger est exactement l'erreur d'avant.
 
+// 01/12 : « Dépenses » en premier — c'est le geste de chaque soir.
 const ONGLETS = [
+  { cle: 'operations', Icone: IconReceipt },
   { cle: 'comptes', Icone: IconHome },
   { cle: 'budget', Icone: IconChartPie },
   { cle: 'epargne', Icone: IconPigMoney },
@@ -52,7 +54,12 @@ export function MoneyShell({ onglet, setOnglet, prenom, t, children }) {
   return (
     // Le fond est posé ici et sur toute la hauteur: sinon le crème de la
     // place de marché dépasse sous le contenu.
-    <div className="money-app min-h-screen bg-money-bg text-money-ink lg:flex">
+    // 01/12, Beau sur ordinateur : « je n'arrive même pas à monter ou descendre
+    // avec la souris ». Le document ne défile jamais (styles/global.css, pour le
+    // clavier iOS) : chaque écran doit défiler DANS son propre conteneur. La
+    // coque ne l'était pas — `min-h-screen` laissait tout ce qui dépasse hors
+    // d'atteinte. Donc : hauteur de l'écran, et défilement ici.
+    <div className="money-app h-dvh overflow-y-auto overscroll-contain bg-money-bg text-money-ink lg:flex lg:items-start">
       {/* ORDINATEUR — la colonne de gauche. Cachée sur téléphone. */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-money-line px-3 py-5 lg:flex">
         <div className="px-2">
@@ -124,7 +131,7 @@ export function MoneyShell({ onglet, setOnglet, prenom, t, children }) {
         <main className="mx-auto w-full max-w-3xl pb-28 lg:pb-8 lg:pt-6">{children}</main>
       </div>
 
-      {/* TÉLÉPHONE — la barre du bas, comme sur ses captures. Sept onglets
+      {/* TÉLÉPHONE — la barre du bas, comme sur ses captures. Huit onglets
           tiennent à 390 px parce qu'ils n'ont qu'une icône et un mot court. */}
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-money-line bg-money-bg/95 backdrop-blur lg:hidden">
         <ul className="mx-auto flex max-w-app items-stretch justify-between px-1 py-1">
