@@ -4,6 +4,7 @@ Ordre de Beau, 13/10 : « chaque jour tu dois poster UN truc, flyer OU vidéo,
 la qualité doit être extraordinaire ; Facebook, Instagram, TikTok ».
 
 ## Rythme
+- **02/12, Beau : varier les produits** (Accounting, Léo, Learn, Mon argent, place de marché) **et les formats** (flyers + mini-vidéos qui montrent comment ça marche). Jamais deux fois la même idée.
 - **01/12, Beau : TROIS posts par jour**, tous publiés le jour même (flyers ou mini-vidéos, je choisis). **Beau valide chaque post avant programmation** (je lui envoie le fichier, il dit ok). Facebook, Instagram, TikTok par moi (Metricool) ; **LinkedIn par Beau lui-même**. Ce qui suit (un post par jour) est remplacé.
 - Jeudi et samedi : une **vidéo** (vertical 1080×1920, 15 à 25 s).
 - Les autres jours : un **flyer** (image 1080×1350, une seule idée).
@@ -44,6 +45,7 @@ abstraite) et le titre éclaté du flyer. Règle :
 5. Sous-titres présents pour la vidéo (beaucoup la regardent sans le son).
 
 ## Publication
+- **02/12 : Drive refuse le partage public** → on dépose JPEG/MP4 dans le bucket public `photos/social` par la fonction `studio-voix` (action `deposer`, jeton du studio) : `docs/videos/outil/depose.sh <fichier> <nom>` rend l'URL à donner à Metricool.
 - **01/12 : ce qui marche.** Metricool refuse désormais les images hébergées sur finjaro.net (« security policy »). On dépose le fichier sur Google Drive (partagé « tout le monde avec le lien ») et on donne ce lien à Metricool, qui le copie chez lui. **JPEG, pas PNG** : TikTok refuse le PNG (tous les flyers de novembre ont échoué sur TikTok pour cette raison).
 - Hébergement du fichier : `public/social/` (adresse publique du site), puis
   Metricool le récupère. Le fichier peut être retiré du dépôt ensuite.

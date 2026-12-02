@@ -2,7 +2,9 @@
 // ElevenLabs bloqué (paiement en échec) ; Fish Audio est payé et sa clé est
 // ici. Pas d'appel depuis le navigateur : il faut un jeton du studio, dont
 // seule l'empreinte sha256 est en base (table studio_jetons, sans politique).
-// Actions : 'chercher' (voix publiques Fish), 'dire' (texte → mp3).
+// Actions : 'chercher' (voix publiques Fish), 'dire' (texte → mp3),
+// 'deposer' (02/12 : image ou vidéo d'un post → bucket public `photos`, dossier
+// social/, pour que Metricool la récupère ; Drive et finjaro.net sont refusés).
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -19,6 +21,17 @@ Deno.serve(async (req: Request) => {
   const service = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const { data: j } = await service.from('studio_jetons').select('expire_le').eq('empreinte', await sha256(String(c.jeton || ''))).maybeSingle();
   if (!j || new Date(j.expire_le) < new Date()) return json({ erreur: 'jeton refusé' }, 403);
+  if (c.action === 'deposer') {
+    const d = c as unknown as { nom?: string; base64?: string; type?: string };
+    const nom = String(d.nom || '');
+    if (!/^[a-z0-9-]{3,80}\.(jpg|png|mp4)$/.test(nom)) return json({ erreur: 'nom refusé' }, 400);
+    const type = nom.endsWith('.mp4') ? 'video/mp4' : nom.endsWith('.png') ? 'image/png' : 'image/jpeg';
+    const octets = Uint8Array.from(atob(String(d.base64 || '')), (x) => x.charCodeAt(0));
+    if (octets.length < 1000 || octets.length > 40_000_000) return json({ erreur: 'taille refusée' }, 400);
+    const { error } = await service.storage.from('photos').upload(`social/${nom}`, octets, { contentType: type, upsert: true });
+    if (error) return json({ erreur: error.message }, 500);
+    return json({ url: `${Deno.env.get('SUPABASE_URL')}/storage/v1/object/public/photos/social/${nom}` });
+  }
   const cle = (Deno.env.get('FISH_AUDIO_API_KEY') || '').trim();
   if (!cle) return json({ erreur: 'Fish non configuré' }, 503);
 
